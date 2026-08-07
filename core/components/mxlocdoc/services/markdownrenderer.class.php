@@ -69,11 +69,11 @@ class mxLocDocMarkdownRenderer
     protected function stripFrontMatter($content)
     {
         $content = (string)$content;
-        if (!preg_match('/^---\R.*?\R---\R/s', ltrim($content))) {
+        if (!preg_match('/(*BSR_ANYCRLF)^---\R.*?\R---\R/s', ltrim($content))) {
             return $content;
         }
 
-        return preg_replace('/^---\R.*?\R---\R/s', '', ltrim($content), 1);
+        return preg_replace('/(*BSR_ANYCRLF)^---\R.*?\R---\R/s', '', ltrim($content), 1);
     }
 
     protected function rewriteReferences($html, $documentPath)

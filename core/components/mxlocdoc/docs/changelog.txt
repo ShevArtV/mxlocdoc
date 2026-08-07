@@ -1,6 +1,11 @@
 mxLocDoc Changelog
 ==================
 
+1.0.2-pl
+--------
+
+- Fix documents with Cyrillic "х" (and any other byte 0x85) in front matter failing to open with an empty response. PCRE treats 0x85 (NEL) as a line break in 8-bit mode, and 0x85 is the second byte of "х" in UTF-8 (D1 85): the front matter parser split `title: Механики сайта` inside the letter, produced an invalid UTF-8 title, and `json_encode` then returned false — so the processor answered with an empty body and the viewer showed "Could not load document". All front matter patterns now pin line breaks to CR, LF and CRLF via `(*BSR_ANYCRLF)`.
+
 1.0.1-pl
 --------
 
