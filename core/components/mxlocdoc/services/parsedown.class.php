@@ -9,11 +9,14 @@
 # http://erusev.com
 #
 # For the full license information, view the LICENSE file that was distributed
-# with this source code.
+# with this source code (parsedown.LICENSE.txt).
+#
+# Bundled with mxLocDoc under its own class name, so that a Parsedown copy loaded
+# by another component cannot replace it. The code itself is unchanged.
 #
 #
 
-class Parsedown
+class mxLocDocParsedown
 {
     # ~
 

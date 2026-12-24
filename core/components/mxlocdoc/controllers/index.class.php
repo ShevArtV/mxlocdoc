@@ -4,6 +4,11 @@
  *
  * @package mxlocdoc
  */
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
+require_once dirname(dirname(__FILE__)) . '/model/mxlocdoc/access.class.php';
+
 class mxLocDocIndexManagerController extends modExtraManagerController
 {
     /** @var mxLocDoc */
@@ -33,7 +38,7 @@ class mxLocDocIndexManagerController extends modExtraManagerController
 
     public function checkPermissions()
     {
-        return true;
+        return mxLocDocAccess::check($this->modx);
     }
 
     public function getPageTitle()
@@ -44,6 +49,7 @@ class mxLocDocIndexManagerController extends modExtraManagerController
     public function loadCustomCssJs()
     {
         if (!$this->mxlocdoc) {
+            $this->failure($this->modx->lexicon('mxlocdoc_error_service_unavailable'));
             return;
         }
 
@@ -88,6 +94,7 @@ class mxLocDocIndexManagerController extends modExtraManagerController
                     'document_error' => $this->modx->lexicon('mxlocdoc_document_error'),
                     'documents_empty' => $this->modx->lexicon('mxlocdoc_documents_empty'),
                     'documentation' => $this->modx->lexicon('mxlocdoc_documentation'),
+                    'image_error' => $this->modx->lexicon('mxlocdoc_image_error'),
                     'invalid_json' => $this->modx->lexicon('mxlocdoc_invalid_json'),
                 ),
             )) . ';
@@ -96,6 +103,6 @@ class mxLocDocIndexManagerController extends modExtraManagerController
 
     public function getTemplateFile()
     {
-        return $this->mxlocdoc->config['templates_path'] . 'home.tpl';
+        return $this->mxlocdoc ? $this->mxlocdoc->config['templates_path'] . 'home.tpl' : '';
     }
 }

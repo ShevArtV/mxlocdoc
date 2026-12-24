@@ -18,6 +18,12 @@ class mxLocDocNavigationBuilder
     /** @var mxLocDocDocumentRepository */
     protected $documentRepository;
 
+    /** @var array */
+    protected $warnings = array();
+
+    /** @var int Manifest entries that may still be read. */
+    protected $manifestBudget = 0;
+
     public function __construct(
         modX &$modx,
         mxLocDoc $mxlocdoc,
@@ -32,6 +38,7 @@ class mxLocDocNavigationBuilder
 
     public function build()
     {
+        $this->warnings = array();
         $manifest = $this->loadManifest();
         if ($manifest['success']) {
             return $this->buildFromManifest($manifest);
@@ -95,60 +102,67 @@ class mxLocDocNavigationBuilder
             ? $manifest['data']['items']
             : array();
 
-        $builtItems = array();
-        foreach ($items as $item) {
-            $built = $this->buildManifestItem($item);
-            if ($built === false) {
-                return $this->failure('manifest_path_invalid', $this->modx->lexicon('mxlocdoc_error_navigation_manifest_path'));
-            }
-            if ($built !== null) {
-                $builtItems[] = $built;
-            }
-        }
+        $this->manifestBudget = (int)$this->mxlocdoc->config['max_files'];
+        $builtItems = $this->buildManifestItems($items);
 
         return array(
             'success' => true,
             'source' => 'manifest',
             'manifest' => $manifest['path'],
-            'title' => isset($manifest['data']['title']) ? (string)$manifest['data']['title'] : '',
+            'title' => isset($manifest['data']['title']) ? $this->scalar($manifest['data']['title']) : '',
             'items' => $builtItems,
+            'warnings' => $this->warnings,
         );
     }
 
+    protected function buildManifestItems(array $items)
+    {
+        $result = array();
+        foreach ($items as $item) {
+            if (--$this->manifestBudget < 0) {
+                if ($this->manifestBudget === -1) {
+                    $this->warn('max_files', '', (int)$this->mxlocdoc->config['max_files']);
+                }
+                break;
+            }
+
+            $built = $this->buildManifestItem($item);
+            if ($built !== null) {
+                $result[] = $built;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * An entry with a broken path is reported and loses its link; its children stay in the menu.
+     */
     protected function buildManifestItem($item)
     {
         if (!is_array($item) || !empty($item['hidden'])) {
             return null;
         }
 
-        $children = array();
-        if (isset($item['items']) && is_array($item['items'])) {
-            foreach ($item['items'] as $child) {
-                $built = $this->buildManifestItem($child);
-                if ($built === false) {
-                    return false;
-                }
-                if ($built !== null) {
-                    $children[] = $built;
-                }
-            }
-        }
+        $children = isset($item['items']) && is_array($item['items'])
+            ? $this->buildManifestItems($item['items'])
+            : array();
 
-        $path = isset($item['path']) ? $this->pathResolver->normalizeDocumentPath($item['path']) : '';
-        $metadata = null;
+        $path = isset($item['path']) ? $this->pathResolver->normalizeDocumentPath($this->scalar($item['path'])) : '';
+        $title = isset($item['title']) ? trim($this->scalar($item['title'])) : '';
         if ($path !== '') {
             $metadata = $this->documentRepository->getMetadata($path);
             if (!$metadata['success']) {
-                return false;
-            }
-            if (!empty($metadata['hidden'])) {
+                $this->warn('manifest_path_invalid', $path);
+                $path = '';
+                if (empty($children)) {
+                    return null;
+                }
+            } elseif ($metadata['hidden']) {
                 return null;
+            } elseif ($title === '') {
+                $title = $metadata['title'];
             }
-        }
-
-        $title = isset($item['title']) ? trim((string)$item['title']) : '';
-        if ($title === '' && $metadata) {
-            $title = $metadata['title'];
         }
 
         if ($title === '' && empty($children)) {
@@ -159,6 +173,21 @@ class mxLocDocNavigationBuilder
             'title' => $title,
             'path' => $path,
             'children' => $children,
+        );
+    }
+
+    protected function scalar($value)
+    {
+        return is_scalar($value) ? (string)$value : '';
+    }
+
+    protected function warn($code, $path, $limit = 0)
+    {
+        $this->warnings[] = array(
+            'type' => 'navigation',
+            'path' => $path,
+            'code' => $code,
+            'message' => $this->modx->lexicon('mxlocdoc_warning_' . $code, array('limit' => $limit)),
         );
     }
 
@@ -185,6 +214,7 @@ class mxLocDocNavigationBuilder
             'manifest' => '',
             'title' => '',
             'items' => $items,
+            'warnings' => $documents['warnings'],
         );
     }
 

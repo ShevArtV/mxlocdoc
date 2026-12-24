@@ -46,6 +46,9 @@ class mxLocDocPathResolver
             if ($root === false || !is_dir($root)) {
                 return $this->failure('docs_path_invalid', $this->modx->lexicon('mxlocdoc_error_docs_path_invalid'));
             }
+            if (!$this->mxlocdoc->getRootGuard()->isAllowed($root)) {
+                return $this->failure('docs_path_forbidden', $this->modx->lexicon('mxlocdoc_error_docs_path_forbidden'));
+            }
             $this->mxlocdoc->config['language'] = $language;
         }
 
@@ -144,7 +147,12 @@ class mxLocDocPathResolver
             return $this->failure('path_outside_root', $this->modx->lexicon('mxlocdoc_error_path_outside_root'));
         }
 
-        return $this->success($fullPath, $this->getRelativePath($fullPath, $root['path']));
+        $relativePath = $this->getRelativePath($fullPath, $root['path']);
+        if ($this->hasUnsafePathSegments($relativePath)) {
+            return $this->failure('path_invalid', $this->modx->lexicon('mxlocdoc_error_path_invalid'));
+        }
+
+        return $this->success($fullPath, $relativePath);
     }
 
     public function resolveDirectory($path = '')
@@ -185,10 +193,6 @@ class mxLocDocPathResolver
     public function checkFileSize($path)
     {
         $maxSize = (int)$this->mxlocdoc->config['max_file_size'];
-        if ($maxSize <= 0) {
-            return $this->success($path);
-        }
-
         $size = filesize($path);
         if ($size === false) {
             return $this->failure('file_not_readable', $this->modx->lexicon('mxlocdoc_error_file_not_readable'));
@@ -215,6 +219,10 @@ class mxLocDocPathResolver
         $base = realpath($path);
         if ($base === false || !is_dir($base)) {
             return $this->failure('docs_path_invalid', $this->modx->lexicon('mxlocdoc_error_docs_path_invalid'));
+        }
+
+        if (!$this->mxlocdoc->getRootGuard()->isAllowed($base)) {
+            return $this->failure('docs_path_forbidden', $this->modx->lexicon('mxlocdoc_error_docs_path_forbidden'));
         }
 
         $this->basePath = rtrim($this->normalizeDirectorySeparators($base), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
@@ -252,23 +260,13 @@ class mxLocDocPathResolver
             }
         }
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::SELF_FIRST
-        );
-        foreach ($iterator as $file) {
-            if ($file->isFile() && preg_match('/\.(md|markdown)$/i', $file->getFilename())) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->mxlocdoc->getDocumentWalker()->hasDocuments($directory);
     }
 
     protected function normalizeRelativePath($path)
     {
         $path = str_replace('\\', '/', trim((string)$path));
-        $path = preg_replace('#/+#', '/', $path);
+        $path = preg_replace(array('#/+#', '#(?<=^|/)(?:\./)+#'), array('/', ''), $path);
         return ltrim($path, '/');
     }
 
@@ -313,9 +311,14 @@ class mxLocDocPathResolver
 
     protected function hasUnsafePathSegments($path)
     {
+        if (strpos($path, "\0") !== false || !mxLocDocText::isValid($path)) {
+            return true;
+        }
+
+        // A leading dot covers both parent directories and hidden files.
         $segments = explode('/', str_replace('\\', '/', $path));
         foreach ($segments as $segment) {
-            if ($segment === '..' || $segment === '') {
+            if ($segment === '' || $segment[0] === '.') {
                 return true;
             }
         }

@@ -1,9 +1,10 @@
+<?php
 /**
  * Clear mxLocDoc cache when MODX manager cache is cleared.
  *
  * @package mxlocdoc
  */
-if (!$modx instanceof modX || !$modx->event || $modx->event->name !== 'OnBeforeCacheUpdate') {
+if (!isset($modx) || !$modx instanceof modX || !$modx->event || $modx->event->name !== 'OnBeforeCacheUpdate') {
     return;
 }
 

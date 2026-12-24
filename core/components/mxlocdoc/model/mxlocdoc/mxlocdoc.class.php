@@ -4,8 +4,21 @@
  *
  * @package mxlocdoc
  */
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
+foreach (array(
+    'text', 'rootguard', 'documentwalker', 'pathresolver', 'documentrepository', 'svgsanitizer', 'assetrepository',
+    'navigationbuilder', 'parsedown', 'parsedownlimited', 'markdownrenderer', 'searchindex',
+) as $file) {
+    require_once dirname(dirname(dirname(__FILE__))) . '/services/' . $file . '.class.php';
+}
+unset($file);
+
 class mxLocDoc
 {
+    const VERSION = '1.1.0-pl';
+
     /** @var modX */
     public $modx;
 
@@ -29,6 +42,9 @@ class mxLocDoc
 
     /** @var mxLocDocSearchIndex */
     protected $searchIndex;
+
+    /** @var mxLocDocDocumentWalker */
+    protected $documentWalker;
 
     public function __construct(modX &$modx, array $config = array())
     {
@@ -58,18 +74,22 @@ class mxLocDoc
             'assets_url' => $assetsUrl,
             'assets_path' => $assetsPath,
             'connector_url' => $assetsUrl . 'connector.php',
-            'docs_path' => $this->getOption('docs_path', '[[+corePath]]components/mxlocdoc/docs/'),
+            'docs_path' => $this->getOption('docs_path', ''),
             'language' => $this->normalizeLanguage(isset($config['language']) ? $config['language'] : $this->modx->getOption('manager_language', null, $this->modx->getOption('cultureKey', null, 'en'))),
             'languages' => $this->getListOption('languages', array('en', 'ru')),
             'default_file' => $this->getOption('default_file', 'README.md'),
             'nav_file' => $this->getOption('nav_file', '_sidebar.json'),
             'search_enabled' => $this->getBooleanOption('search_enabled', true),
             'cache_ttl' => $this->getIntegerOption('cache_ttl', 300),
-            'max_file_size' => $this->getIntegerOption('max_file_size', 1048576),
+            'max_file_size' => $this->getLimitOption('max_file_size', 1048576),
             'allowed_asset_extensions' => $this->getListOption(
                 'allowed_asset_extensions',
                 array('jpg', 'jpeg', 'png', 'gif', 'webp', 'svg')
             ),
+            'max_depth' => $this->getLimitOption('max_depth', 10),
+            'max_files' => $this->getLimitOption('max_files', 5000),
+            'max_nesting' => $this->getLimitOption('max_nesting', 20),
+            'hidden_access' => $this->getBooleanOption('hidden_access', false),
         ), $config);
 
         if ($this->modx->lexicon) {
@@ -83,11 +103,42 @@ class mxLocDoc
     public function getPathResolver()
     {
         if (!$this->pathResolver) {
-            require_once $this->config['core_path'] . 'services/pathresolver.class.php';
             $this->pathResolver = new mxLocDocPathResolver($this->modx, $this);
         }
 
         return $this->pathResolver;
+    }
+
+    /**
+     * @return mxLocDocRootGuard
+     */
+    public function getRootGuard()
+    {
+        return new mxLocDocRootGuard($this->modx);
+    }
+
+    /**
+     * @return mxLocDocSvgSanitizer
+     */
+    public function getSvgSanitizer()
+    {
+        return new mxLocDocSvgSanitizer();
+    }
+
+    /**
+     * @return mxLocDocDocumentWalker
+     */
+    public function getDocumentWalker()
+    {
+        if (!$this->documentWalker) {
+            $this->documentWalker = new mxLocDocDocumentWalker(
+                $this->modx,
+                $this->config['max_depth'],
+                $this->config['max_files']
+            );
+        }
+
+        return $this->documentWalker;
     }
 
     /**
@@ -96,8 +147,7 @@ class mxLocDoc
     public function getDocumentRepository()
     {
         if (!$this->documentRepository) {
-            require_once $this->config['core_path'] . 'services/documentrepository.class.php';
-            $this->documentRepository = new mxLocDocDocumentRepository($this->modx, $this->getPathResolver());
+            $this->documentRepository = new mxLocDocDocumentRepository($this->modx, $this, $this->getPathResolver());
         }
 
         return $this->documentRepository;
@@ -109,7 +159,6 @@ class mxLocDoc
     public function getAssetRepository()
     {
         if (!$this->assetRepository) {
-            require_once $this->config['core_path'] . 'services/assetrepository.class.php';
             $this->assetRepository = new mxLocDocAssetRepository($this->modx, $this, $this->getPathResolver());
         }
 
@@ -122,7 +171,6 @@ class mxLocDoc
     public function getNavigationBuilder()
     {
         if (!$this->navigationBuilder) {
-            require_once $this->config['core_path'] . 'services/navigationbuilder.class.php';
             $this->navigationBuilder = new mxLocDocNavigationBuilder($this->modx, $this, $this->getPathResolver(), $this->getDocumentRepository());
         }
 
@@ -135,7 +183,6 @@ class mxLocDoc
     public function getMarkdownRenderer()
     {
         if (!$this->markdownRenderer) {
-            require_once $this->config['core_path'] . 'services/markdownrenderer.class.php';
             $this->markdownRenderer = new mxLocDocMarkdownRenderer($this->modx, $this, $this->getAssetRepository());
         }
 
@@ -148,7 +195,6 @@ class mxLocDoc
     public function getSearchIndex()
     {
         if (!$this->searchIndex) {
-            require_once $this->config['core_path'] . 'services/searchindex.class.php';
             $this->searchIndex = new mxLocDocSearchIndex($this->modx, $this, $this->getDocumentRepository());
         }
 
@@ -232,6 +278,19 @@ class mxLocDoc
     {
         $value = $this->getOption($key, $default);
         return is_numeric($value) ? (int)$value : (int)$default;
+    }
+
+    /**
+     * A limit cannot be switched off: zero and garbage mean the default value.
+     *
+     * @param string $key
+     * @param int $default
+     * @return int
+     */
+    public function getLimitOption($key, $default)
+    {
+        $value = $this->getIntegerOption($key, $default);
+        return $value > 0 ? $value : (int)$default;
     }
 
     /**
