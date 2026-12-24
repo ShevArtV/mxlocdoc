@@ -6,6 +6,7 @@
  */
 
 $plugins = array();
+$pluginCode = file_get_contents($this->config['source_core'] . 'elements/plugins/plugin.mxlocdoc_cache_clear.php');
 
 /** @var modPlugin $plugin */
 $plugin = $this->modx->newObject('modPlugin');
@@ -13,7 +14,7 @@ $plugin->fromArray(array(
     'id' => 0,
     'name' => 'mxLocDocCacheClear',
     'description' => 'Clears mxLocDoc cache when MODX manager cache is cleared.',
-    'plugincode' => file_get_contents($this->config['source_core'] . 'elements/plugins/plugin.mxlocdoc_cache_clear.php'),
+    'plugincode' => preg_replace('#^<\?php\s*#', '', $pluginCode),
     'category' => 0,
     'disabled' => 0,
     'static' => 1,
@@ -32,6 +33,6 @@ $events = array($event);
 $plugin->addMany($events);
 $plugins[] = $plugin;
 
-unset($plugin, $event, $events);
+unset($plugin, $pluginCode, $event, $events);
 
 return $plugins;

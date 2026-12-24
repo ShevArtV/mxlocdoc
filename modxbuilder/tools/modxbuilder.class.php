@@ -296,6 +296,11 @@ class modxBuilder
     public function addResolvers(&$vehicle,$resolvers){
         $cnt = 0;
         foreach($resolvers as $type => $resolver){
+            if(isset($resolver['type']))
+            {
+                $type = $resolver['type'];
+                unset($resolver['type']);
+            }
             if(isset($resolver['source']))
             {
                 $cnt++;

@@ -9,7 +9,8 @@
 
 $definitions = array(
     'mxlocdoc.docs_path' => array(
-        'value' => '[[+corePath]]components/mxlocdoc/docs/',
+        // The installer creates a separate folder and saves its path before this vehicle runs.
+        'value' => '',
         'xtype' => 'textfield',
         'area' => 'mxlocdoc:filesystem',
     ),
@@ -42,6 +43,26 @@ $definitions = array(
         'value' => '1048576',
         'xtype' => 'numberfield',
         'area' => 'mxlocdoc:filesystem',
+    ),
+    'mxlocdoc.max_depth' => array(
+        'value' => '10',
+        'xtype' => 'numberfield',
+        'area' => 'mxlocdoc:filesystem',
+    ),
+    'mxlocdoc.max_files' => array(
+        'value' => '5000',
+        'xtype' => 'numberfield',
+        'area' => 'mxlocdoc:filesystem',
+    ),
+    'mxlocdoc.max_nesting' => array(
+        'value' => '20',
+        'xtype' => 'numberfield',
+        'area' => 'mxlocdoc:filesystem',
+    ),
+    'mxlocdoc.hidden_access' => array(
+        'value' => '0',
+        'xtype' => 'combo-boolean',
+        'area' => 'mxlocdoc:navigation',
     ),
     'mxlocdoc.allowed_asset_extensions' => array(
         'value' => 'jpg,jpeg,png,gif,webp,svg',
