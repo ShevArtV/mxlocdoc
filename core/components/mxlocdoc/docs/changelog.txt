@@ -1,6 +1,24 @@
 mxLocDoc Changelog
 ==================
 
+1.1.0-pl
+--------
+
+- Access: the section and every request to it now require the package permission `mxlocdoc_view`. The installer enables it in policies that already have both `packages` and `settings` (Administrator and its copies); enable it manually for other managers.
+- Project documents are stored in a separate folder outside the package files, so updating and removing the package no longer touches them. Documents that were kept inside the package are moved once during the update, the copies are verified and `mxlocdoc.docs_path` is changed. A custom folder outside the package stays as it is. Install this version over the current one, do not remove the old version first.
+- The new documents folder is closed to direct web access.
+- `mxlocdoc.docs_path` no longer accepts the site root, the core folder and service folders; the section explains why. Files and folders whose name starts with a dot are not read.
+- `mxlocdoc.allowed_asset_extensions` can only narrow the list: jpg, jpeg, png, gif, webp, svg, pdf.
+- SVG images are cleaned before they are served; a file that is not a valid SVG is not shown.
+- Images are loaded with a request header, the manager token is no longer part of image addresses.
+- New settings with safe defaults: `mxlocdoc.max_depth` (10), `mxlocdoc.max_files` (5000), `mxlocdoc.max_nesting` (20), `mxlocdoc.hidden_access` (No). When limits are reached, the section shows what fits and a warning.
+- `hidden: true` in front matter now also closes the document for direct links, as documented; `mxlocdoc.hidden_access` restores opening by a link. A document hidden after indexing leaves search results at once.
+- A wrong path in the navigation manifest no longer empties the menu: the entry is skipped, its nested entries stay, a warning with the file name is shown.
+- Documents with damaged UTF-8 open instead of returning an empty response.
+- The Markdown parser of the package no longer depends on a copy loaded by another package.
+- Error messages no longer contain server paths; package files opened directly do nothing.
+- The manual moved to `core/components/mxlocdoc/manual/`; a copy is placed in the new documents folder.
+
 1.0.2-pl
 --------
 

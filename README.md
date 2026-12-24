@@ -16,14 +16,16 @@ same documentation for the built-in MODX manager viewer.
 - Built with `modxbuilder`.
 - Manager UI as a lightweight CMP with vanilla JS/CSS.
 - No VitePress, Node, Vue, Vite, or separate frontend build pipeline.
-- Documentation root comes from the `mxlocdoc.docs_path` system setting; the default uses `[[+corePath]]components/mxlocdoc/docs/`.
+- Documentation root comes from the `mxlocdoc.docs_path` system setting; the installer creates `[[+corePath]]mxlocdoc/<id>/docs/` outside the package files, so updates and removal keep project documents.
+- The section and all its requests require the `mxlocdoc_view` permission.
 - If the docs root contains language folders such as `en/` and `ru/`, the manager UI shows a language selector. The default selected language is the manager language when it exists.
 - Navigation comes from `_sidebar.json` or `mxlocdoc.json`, with filesystem fallback.
 - Markdown is rendered server-side with safe HTML handling.
-- Relative Markdown images are served through a protected connector.
+- Relative Markdown images are served through a protected connector; SVG images are cleaned.
 - Search scans `.md` files by title, path and body and caches the prepared index in `core/cache/mxlocdoc`.
 - MODX manager cache clear also clears mxLocDoc cache through the `mxLocDocCacheClear` plugin on `OnBeforeCacheUpdate`.
-- Markdown rendering uses vendored Parsedown in safe mode.
+- Markdown rendering uses a bundled copy of Parsedown in safe mode.
+- Folder depth, number of files, file size and Markdown nesting are limited by system settings.
 
 ## Roadmap
 
@@ -40,6 +42,9 @@ The implementation plan is in [`roadmap/`](roadmap/):
 - [`08-hostland-stand.md`](roadmap/08-hostland-stand.md) — done.
 - [`09-release.md`](roadmap/09-release.md) — done; `0.1.0-pl` transport built.
 - [`10-modx3-port.md`](roadmap/10-modx3-port.md) — planned.
+
+Planned improvements are listed in [`ROADMAP.md`](ROADMAP.md), requirements in
+[`openspec/specs/`](openspec/specs/).
 
 ## License
 
