@@ -1,6 +1,14 @@
 mxLocDoc Changelog
 ==================
 
+1.1.1-pl
+--------
+
+- The package installs on sites where database result caching (`cache_db`) is on. Before, the installation ran out of memory.
+- An update keeps the priority of the plugin and does not turn a disabled plugin on again.
+- The plugin code is stored in the database: its static file path did not work, and MODX could create a folder literally named `{core_path}components`. An update removes that folder.
+- Removing the package after an update no longer leaves its settings, namespace and category. The path to the documents stays, and the documents are not touched.
+
 1.1.0-pl
 --------
 

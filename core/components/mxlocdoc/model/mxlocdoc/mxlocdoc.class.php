@@ -17,7 +17,7 @@ unset($file);
 
 class mxLocDoc
 {
-    const VERSION = '1.1.0-pl';
+    const VERSION = '1.1.1-pl';
 
     /** @var modX */
     public $modx;

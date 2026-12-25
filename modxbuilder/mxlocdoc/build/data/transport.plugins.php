@@ -17,8 +17,8 @@ $plugin->fromArray(array(
     'plugincode' => preg_replace('#^<\?php\s*#', '', $pluginCode),
     'category' => 0,
     'disabled' => 0,
-    'static' => 1,
-    'static_file' => '{core_path}components/mxlocdoc/elements/plugins/plugin.mxlocdoc_cache_clear.php',
+    'static' => 0,
+    'static_file' => '',
 ), '', true, true);
 
 /** @var modPluginEvent $event */

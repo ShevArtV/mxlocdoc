@@ -23,4 +23,12 @@ return array(
         'type' => 'php',
         'source' => $this->config['resolvers'] . 'install.php',
     ),
+    array(
+        'type' => 'php',
+        'source' => $this->config['resolvers'] . 'plugins.php',
+    ),
+    array(
+        'type' => 'php',
+        'source' => $this->config['resolvers'] . 'leftovers.php',
+    ),
 );
